@@ -1,0 +1,7 @@
+{
+  "seed_turnip": {"name": "Семена репы", "type": "seed", "crop": "turnip", "sell": 10, "max_stack": 999},
+  "crop_turnip": {"name": "Репа", "type": "crop", "sell": 35, "energy": 15, "max_stack": 999},
+  "mat_wood": {"name": "Древесина", "type": "material", "sell": 15, "max_stack": 999},
+  "mat_stone": {"name": "Камень", "type": "material", "sell": 12, "max_stack": 999},
+  "tool_hoe_wood": {"name": "Мотыга", "type": "tool", "tool": "hoe", "tier": "wood", "max_stack": 1}
+}
