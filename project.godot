@@ -5,6 +5,17 @@ config_version=5
 config/name="Dusk Meadow"
 run/main_scene="res://src/ui/Main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
+config/version="0.1.0"
+
+[autoload]
+EventBus="*res://src/autoload/EventBus.gd"
+Loc="*res://src/autoload/Loc.gd"
+GameState="*res://src/autoload/GameState.gd"
+TimeSystem="*res://src/autoload/TimeSystem.gd"
+Inventory="*res://src/autoload/Inventory.gd"
+SaveSystem="*res://src/autoload/SaveSystem.gd"
+AudioBus="*res://src/autoload/AudioBus.gd"
+Settings="*res://src/autoload/Settings.gd"
 
 [display]
 window/size/viewport_width=384
