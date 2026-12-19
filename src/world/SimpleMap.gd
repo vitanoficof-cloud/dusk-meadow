@@ -67,13 +67,14 @@ func _render(fill_name: String, tiles: Array, objects: Array) -> void:
 		_draw_object(img, ox, oy, oname)
 
 	var tex := ImageTexture.create_from_image(img)
-	if _sprite == null:
-		_sprite = Sprite2D.new()
-		_sprite.centered = false
-		_sprite.position = Vector2.ZERO
-		_sprite.z_index = 0
-		add_child(_sprite)
-	_sprite.texture = tex
+if _sprite == null:
+	_sprite = Sprite2D.new()
+	_sprite.centered = false
+	_sprite.position = Vector2.ZERO
+	_sprite.z_index = 0
+	_apply_wind_shader()
+	add_child(_sprite)
+_sprite.texture = tex
 
 func _color_for(tname: String) -> Color:
 	match tname:
