@@ -28,13 +28,13 @@ func _build_world() -> void:
 	_player.position = Vector2(20 * 16 + 8, 20 * 16 + 8)
 	_player.set_bounds(_map.world_rect())
 
-	# Камера
-	var cam := Camera2D.new()
-	cam.name = "Camera"
-	cam.zoom = Vector2(2, 2)
-	cam.position_smoothing_enabled = true
-	cam.position_smoothing_speed = 8.0
-	add_child(cam)
+	# Камера — сразу дочерняя к игроку
+    var cam := Camera2D.new()
+    cam.name = "Camera"
+    cam.zoom = Vector2(2, 2)
+    cam.position_smoothing_enabled = true
+    cam.position_smoothing_speed = 8.0
+    _player.add_child(cam)
 	# Камера — дочерняя к игроку, чтобы следовать за ним
 	_player.add_child(cam)
 	var r := _map.world_rect()
