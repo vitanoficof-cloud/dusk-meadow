@@ -20,9 +20,10 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
-		var d := event.position.distance_to(_center)
+		var ev: InputEventScreenTouch = event
+		var d: float = ev.position.distance_to(_center)
 		if d <= _radius:
-			if event.pressed:
+			if ev.pressed:
 				_pressed = true
 				queue_redraw()
 			elif _pressed:
