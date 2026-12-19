@@ -1,50 +1,104 @@
 extends Node2D
 
+var _map: SimpleMap = null
+var _player: Player = null
+var _joystick: SimpleJoystick = null
+var _button_a: SimpleButton = null
+var _hud: Label = null
+var _hud_layer: CanvasLayer = null
+var _ui_layer: CanvasLayer = null
+
 func _ready() -> void:
-	var y := 20.0
-	_add_line("Dusk Meadow — этап 2: автозагрузки", y); y += 24
-	_add_line("", y); y += 16
+	if not GameState.in_game:
+		GameState.new_game(0, {"skin": 0, "hair": 0, "outfit": 0, "hat": -1}, "Фермер")
+	_build_world()
+	_build_ui()
+	_build_hud()
+	_wire()
 
-	# Проверяем что все 8 автозагрузок реально загружены
-	var names := ["EventBus", "Loc", "GameState", "TimeSystem",
-		"Inventory", "SaveSystem", "AudioBus", "Settings"]
-	var ok_count := 0
-	for n in names:
-		var node := get_node_or_null("/root/" + n)
-		var status := "OK" if node != null else "НЕТ"
-		if node != null: ok_count += 1
-		_add_line("%s: %s" % [n, status], y); y += 14
+func _build_world() -> void:
+	_map = SimpleMap.new()
+	_map.name = "Map"
+	add_child(_map)
+	_map.load_map("res://data/maps/farm.json")
 
-	y += 8
-	_add_line("Загружено: %d / 8" % ok_count, y); y += 20
+	_player = Player.new()
+	_player.name = "Player"
+	add_child(_player)
+	_player.position = Vector2(20 * 16 + 8, 20 * 16 + 8)
+	_player.set_bounds(_map.world_rect())
 
-	# Показываем что автозагрузки работают
-	var slot_count := Inventory.slots.size()
-	_add_line("Инвентарь: %d слотов" % slot_count, y); y += 14
-	_add_line("Деньги: %d G" % GameState.money, y); y += 14
-	_add_line("Время: %02d:%02d (день %d)" % [TimeSystem.hour, TimeSystem.minute, TimeSystem.day], y); y += 14
-	_add_line("Godot: %s" % Engine.get_version_info()["string"], y); y += 14
+	# Камера
+	var cam := Camera2D.new()
+	cam.name = "Camera"
+	cam.zoom = Vector2(2, 2)
+	cam.position_smoothing_enabled = true
+	cam.position_smoothing_speed = 8.0
+	add_child(cam)
+	# Камера — дочерняя к игроку, чтобы следовать за ним
+	_player.add_child(cam)
+	var r := _map.world_rect()
+	cam.limit_left = int(r.position.x)
+	cam.limit_top = int(r.position.y)
+	cam.limit_right = int(r.end.x)
+	cam.limit_bottom = int(r.end.y)
+	cam.reset_smoothing()
 
-	# Тест: кладём 3 предмета и показываем
-	Inventory.add_item(&"seed_turnip", 5)
-	Inventory.add_item(&"tool_hoe_wood", 1)
-	Inventory.add_item(&"mat_wood", 10)
-	y += 8
-	_add_line("Тест инвентаря:", y); y += 14
-	for i in 3:
-		var s: Dictionary = Inventory.slots[i]
-		if s["id"] != &"":
-			_add_line("  [%d] %s × %d" % [i, String(s["id"]), int(s["qty"])], y); y += 14
+func _build_ui() -> void:
+	_ui_layer = CanvasLayer.new()
+	_ui_layer.layer = 2
+	add_child(_ui_layer)
 
-	# Тест сохранения
-	if SaveSystem.save_game(0):
-		y += 8
-		_add_line("Сохранено в слот 0 ✓", y); y += 14
+	_joystick = SimpleJoystick.new()
+	_joystick.name = "Joystick"
+	_ui_layer.add_child(_joystick)
 
-func _add_line(text: String, y: float) -> void:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", 10)
-	label.add_theme_color_override("font_color", Color(1.0, 0.957, 0.816))
-	label.position = Vector2(12, y)
-	add_child(label)
+	_button_a = SimpleButton.new()
+	_button_a.name = "ButtonA"
+	_ui_layer.add_child(_button_a)
+
+func _build_hud() -> void:
+	_hud_layer = CanvasLayer.new()
+	_hud_layer.layer = 3
+	add_child(_hud_layer)
+	_hud = Label.new()
+	_hud.add_theme_font_size_override("font_size", 10)
+	_hud.add_theme_color_override("font_color", Color(1.0, 0.957, 0.816))
+	_hud.position = Vector2(4, 4)
+	_hud_layer.add_child(_hud)
+	_update_hud()
+	# Обновляем HUD раз в 0.5 сек (не каждый кадр — экономнее)
+	var t := Timer.new()
+	t.wait_time = 0.5
+	t.timeout.connect(_update_hud)
+	t.autostart = true
+	add_child(t)
+
+func _update_hud() -> void:
+	if _hud == null:
+		return
+	_hud.text = "%02d:%02d  Д%d  %d G  ⚡%d" % [
+		TimeSystem.hour, TimeSystem.minute, TimeSystem.day,
+		GameState.money, GameState.energy,
+	]
+
+func _wire() -> void:
+	_joystick.move_vector_changed.connect(_on_move)
+	_button_a.pressed.connect(_on_action_a)
+	EventBus.tool_used.connect(_on_tool_used)
+
+func _on_move(v: Vector2) -> void:
+	if _player != null:
+		_player.set_move_vector(v)
+
+func _on_action_a() -> void:
+	if _player == null:
+		return
+	# Пока просто «эмитим событие действия» — эффекта нет, но сигнал идёт
+	var cell := Vector2i(floor(_player.position / 16.0))
+	EventBus.emit_signal("tool_used", Inventory.selected_slot().get("id", &""), cell)
+	EventBus.emit_signal("sfx_requested", &"tap", 1.0)
+
+func _on_tool_used(_tool_id: StringName, _cell: Vector2i) -> void:
+	# В этом этапе эффекта нет — просто placeholder
+	pass
