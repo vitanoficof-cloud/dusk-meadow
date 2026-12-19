@@ -142,3 +142,10 @@ func _px(img: Image, x: int, y: int, c: Color) -> void:
 
 func world_rect() -> Rect2:
 	return Rect2(Vector2.ZERO, Vector2(_size) * TILE_SIZE)
+func _apply_wind_shader() -> void:
+	var sp := "res://assets/shaders/grass_wind.gdshader"
+	if not ResourceLoader.exists(sp):
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = load(sp)
+	_sprite.material = mat
