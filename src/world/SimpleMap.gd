@@ -1,11 +1,8 @@
 extends Node2D
 class_name SimpleMap
-## Карта из JSON, рисуется процедурно через ImageTexture (без PNG).
-## Цвета — палитра Dusk Meadow (взята из ТЗ).
 
 const TILE_SIZE := 16
 
-# Палитра (только нужные цвета — для отрисовки)
 const COL_GRASS := Color8(0x4a, 0x8a, 0x5c)
 const COL_GRASS2 := Color8(0x7c, 0xb8, 0x70)
 const COL_GRASS3 := Color8(0x2f, 0x5d, 0x50)
@@ -45,36 +42,33 @@ func _make_empty() -> void:
 	_render("grass", [], [])
 
 func _render(fill_name: String, tiles: Array, objects: Array) -> void:
-	var w := _size.x * TILE_SIZE
-	var h := _size.y * TILE_SIZE
+	var w: int = _size.x * TILE_SIZE
+	var h: int = _size.y * TILE_SIZE
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 
-	# 1. База — заливаем весь фон цветом fill
 	img.fill(_color_for(fill_name))
 
-	# 2. Тайлы из списка — перекрывают фон
 	for entry in tiles:
-		var tx := int(entry[0])
-		var ty := int(entry[1])
-		var tname := String(entry[2])
+		var tx: int = int(entry[0])
+		var ty: int = int(entry[1])
+		var tname: String = String(entry[2])
 		_fill_tile(img, tx, ty, tname)
 
-	# 3. Объекты (деревья/камни) — рисуем поверх, выходят за пределы тайла
 	for entry in objects:
-		var ox := int(entry[0])
-		var oy := int(entry[1])
-		var oname := String(entry[2])
+		var ox: int = int(entry[0])
+		var oy: int = int(entry[1])
+		var oname: String = String(entry[2])
 		_draw_object(img, ox, oy, oname)
 
 	var tex := ImageTexture.create_from_image(img)
-if _sprite == null:
-	_sprite = Sprite2D.new()
-	_sprite.centered = false
-	_sprite.position = Vector2.ZERO
-	_sprite.z_index = 0
-	_apply_wind_shader()
-	add_child(_sprite)
-_sprite.texture = tex
+	if _sprite == null:
+		_sprite = Sprite2D.new()
+		_sprite.centered = false
+		_sprite.position = Vector2.ZERO
+		_sprite.z_index = 0
+		add_child(_sprite)
+		_apply_wind_shader()
+	_sprite.texture = tex
 
 func _color_for(tname: String) -> Color:
 	match tname:
@@ -94,7 +88,6 @@ func _fill_tile(img: Image, tx: int, ty: int, tname: String) -> void:
 			var py := y0 + y
 			if px >= img.get_width() or py >= img.get_height():
 				continue
-			# Простой дизеринг — узор из точек
 			var c := base
 			match tname:
 				"grass":
@@ -111,19 +104,17 @@ func _fill_tile(img: Image, tx: int, ty: int, tname: String) -> void:
 			img.set_pixel(px, py, c)
 
 func _draw_object(img: Image, ox: int, oy: int, oname: String) -> void:
-	var cx := ox * TILE_SIZE + TILE_SIZE / 2
-	var cy := oy * TILE_SIZE + TILE_SIZE / 2
+	var cx: int = ox * TILE_SIZE + TILE_SIZE / 2
+	var cy: int = oy * TILE_SIZE + TILE_SIZE / 2
 	if oname == "tree":
-		# Ствол 4×10 под "кроной"
 		for dy in range(-6, 4):
 			for dx in range(-2, 2):
 				_px(img, cx + dx, cy + dy, COL_TRUNK)
-		# Крона — круг 20×20 (простой)
 		for dy in range(-18, -2):
 			for dx in range(-10, 10):
-				var d := dx * dx + dy * dy
+				var d: int = dx * dx + dy * dy
 				if d < 90:
-					var c := COL_LEAF
+					var c: Color = COL_LEAF
 					if d < 30:
 						c = COL_LEAF2
 					_px(img, cx + dx, cy + dy, c)
@@ -131,7 +122,7 @@ func _draw_object(img: Image, ox: int, oy: int, oname: String) -> void:
 		for dy in range(-5, 4):
 			for dx in range(-6, 6):
 				if dx * dx + dy * dy * 2 < 40:
-					var c := COL_ROCK
+					var c: Color = COL_ROCK
 					if dx + dy > 1:
 						c = COL_ROCK2
 					_px(img, cx + dx, cy + dy, c)
@@ -142,6 +133,7 @@ func _px(img: Image, x: int, y: int, c: Color) -> void:
 
 func world_rect() -> Rect2:
 	return Rect2(Vector2.ZERO, Vector2(_size) * TILE_SIZE)
+
 func _apply_wind_shader() -> void:
 	var sp := "res://assets/shaders/grass_wind.gdshader"
 	if not ResourceLoader.exists(sp):
