@@ -40,7 +40,7 @@ func _build_world() -> void:
 	cam.position_smoothing_enabled = true
 	cam.position_smoothing_speed = 8.0
 	_player.add_child(cam)
-	var r := _map.world_rect()
+	var r: Rect2 = _map.world_rect()
 	cam.limit_left = int(r.position.x)
 	cam.limit_top = int(r.position.y)
 	cam.limit_right = int(r.end.x)
