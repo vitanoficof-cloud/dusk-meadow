@@ -10,7 +10,7 @@ var _thunder_active: bool = false
 
 func _ready() -> void:
 	layer = 1
-	var vp := get_viewport().size
+	var vp: Vector2 = Vector2(get_viewport().size)
 	_rain = _create_rain(vp)
 	_snow = _create_snow(vp)
 	add_child(_rain)
